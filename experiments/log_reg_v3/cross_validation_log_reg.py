@@ -1,20 +1,22 @@
-from models.log_reg_v1.prepare_data import *
+from prepare_data import *
 import os
 import joblib
 from sklearn.model_selection import StratifiedKFold
 from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LinearRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-model_path = "models/log_reg_v1/cv"
+model_path = "output/cv"
+os.makedirs(model_path, exist_ok=True)
 
 train = get_train()
 target_col = 'attrition'
 
 test = get_test()
 
-base_model = LogisticRegression()
+base_model = LogisticRegression(max_iter=10000, fit_intercept=True)
 base_scaler = StandardScaler().set_output(transform="pandas")
 
 
@@ -33,8 +35,18 @@ for fold, (train_idx, val_idx) in enumerate(folds.split(train, train[[target_col
     x_val_cv, y_val_cv = preprocessing(val_cv, fit_preprocess=False, return_target=True, model_path=model_path_cv)
     x_test = preprocessing(test, fit_preprocess=False, return_target=False, model_path=model_path_cv)
 
+    print(f"x_train_cv, fold {fold}")
+    print(x_train_cv.groupby("years_since_promotion_binary").sample(n=3, random_state=42))
+    print(f"x_val_cv, fold {fold}")
+    print(x_train_cv.groupby("years_since_promotion_binary").sample(n=3, random_state=42))
+
+
     model = clone(base_model)
     scaler = clone(base_scaler)
+
+    x_train_cv = scaler.fit_transform(x_train_cv)
+    x_val_cv = scaler.transform(x_val_cv)
+    x_test = scaler.transform(x_test)
 
     model.fit(x_train_cv, y_train_cv)
     joblib.dump(model, os.path.join(model_path_cv, f"cv_model.joblib"))

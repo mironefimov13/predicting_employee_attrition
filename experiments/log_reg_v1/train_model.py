@@ -1,10 +1,10 @@
-from prepare_data import *
+from models.log_reg_v1.prepare_data import *
 import os
 import joblib
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
-model_path = "models/log_reg_v1"
+model_path = "output"
 
 train = get_train()
 x_train, y_train= preprocessing(train, fit_preprocess=True, return_target=True, model_path=model_path)

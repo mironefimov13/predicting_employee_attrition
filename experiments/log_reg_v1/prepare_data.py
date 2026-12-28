@@ -6,12 +6,12 @@ import os
 
 
 def get_train():
-    train = pd.read_parquet("data/train.parquet")
+    train = pd.read_parquet("../../data/train.parquet")
     return train
 
 
 def get_test():
-    test = pd.read_parquet("data/test.parquet")
+    test = pd.read_parquet("../../data/test.parquet")
     return test
 
 

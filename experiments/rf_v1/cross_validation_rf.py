@@ -1,14 +1,12 @@
-from models.log_reg_v2.prepare_data import *
+from prepare_data import *
 import os
 import joblib
 from sklearn.model_selection import StratifiedKFold
-from sklearn.linear_model import LogisticRegression
-from sklearn.linear_model import LinearRegression
-from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-model_path = "models/log_reg_v2/cv"
+model_path = "output/cv"
 os.makedirs(model_path, exist_ok=True)
 
 train = get_train()
@@ -16,8 +14,12 @@ target_col = 'attrition'
 
 test = get_test()
 
-base_model = LogisticRegression(max_iter=10000, fit_intercept=True)
-base_scaler = StandardScaler().set_output(transform="pandas")
+base_model = RandomForestClassifier(n_estimators=1000, 
+                                    max_depth=12,
+                                    min_samples_split=10,
+                                    min_samples_leaf=10,
+                                    n_jobs=-1,
+                                    random_state=42)
 
 
 folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
@@ -40,15 +42,9 @@ for fold, (train_idx, val_idx) in enumerate(folds.split(train, train[[target_col
     print(f"x_val_cv, fold {fold}")
     print(x_train_cv.groupby("years_since_promotion_binary").sample(n=3, random_state=42))
 
-
     model = clone(base_model)
-    scaler = clone(base_scaler)
 
-    x_train_cv = scaler.fit_transform(x_train_cv)
-    x_val_cv = scaler.transform(x_val_cv)
-    x_test = scaler.transform(x_test)
-
-    model.fit(x_train_cv, y_train_cv)
+    model.fit(x_train_cv, y_train_cv)   
     joblib.dump(model, os.path.join(model_path_cv, f"cv_model.joblib"))
 
     # submit

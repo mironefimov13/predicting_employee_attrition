@@ -8,7 +8,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-model_path = "models/log_reg_v3/cv"
+model_path = "output/cv"
 os.makedirs(model_path, exist_ok=True)
 
 train = get_train()

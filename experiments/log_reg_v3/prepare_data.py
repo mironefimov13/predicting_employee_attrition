@@ -7,12 +7,12 @@ import os
 
 
 def get_train():
-    train = pd.read_parquet("data/train.parquet")
+    train = pd.read_parquet("../../data/train.parquet")
     return train
 
 
 def get_test():
-    test = pd.read_parquet("data/test.parquet")
+    test = pd.read_parquet("../../data/test.parquet")
     return test
 
 
@@ -44,10 +44,13 @@ def likelihood_features(data, col, target_col, fit_preprocess, model_path):
             total_sum=(target_col, 'sum'),
             group_size=(target_col, 'size'))
         stats[f'likely_{col}'] = (30.0*target_mean + stats['total_sum'])/(30.0 + stats['group_size'])
+        joblib.dump(target_mean, os.path.join(model_path, "target_mean.joblib"))
         joblib.dump(stats, os.path.join(model_path, f"likely_{col}.joblib"))
     else:
         stats = joblib.load(os.path.join(model_path, f"likely_{col}.joblib"))
+        target_mean = joblib.load(os.path.join(model_path, "target_mean.joblib"))
     data = pd.merge(data, stats[[col, f'likely_{col}']], on=col, how='left')
+    data.loc[data[f'likely_{col}'].isnull(), f'likely_{col}'] = target_mean
     return data, f'likely_{col}'
 
 
@@ -66,7 +69,7 @@ def engineer_features(data: pd.DataFrame, fit=True, model_path='models/default')
         median = joblib.load(os.path.join(model_path, "median_years_since_promotion.joblib"))
         data.loc[data['years_since_promotion']==0, 'years_since_promotion'] = median
 
-    # TODO: num_prior_companies - split to two features
+    # num_prior_companies - split to two features
     # Step 1: low_num_prior_companies - num_prior_companies < 4 - impute high values by median
     # Step 2: high_num_prior_companies - num_prior_companies >=4 - impute low values by median
 
@@ -86,7 +89,13 @@ def engineer_features(data: pd.DataFrame, fit=True, model_path='models/default')
         data.loc[data['num_prior_companies']>=4, "low_num_prior_companies"] = median_low
         data.loc[data['num_prior_companies']<4, "high_num_prior_companies"] = median_high
 
-    return data
+    data['burnout_engagement_ratio'] = data['burnout_score'] / (1.0 + data['engagement_score'])
+    data['last_review_engagement_ratio'] = data['last_review_score'] / (1.0 + data['engagement_score'])
+
+    feats = ['years_since_promotion_binary', 'low_num_prior_companies', 'high_num_prior_companies',
+             'burnout_engagement_ratio', 'last_review_engagement_ratio']
+
+    return data, feats
 
 def preprocessing(data, fit_preprocess=True, return_target=True, model_path='models/default'):
     # initial list of features
@@ -111,8 +120,14 @@ def preprocessing(data, fit_preprocess=True, return_target=True, model_path='mod
     target_col = 'attrition'
     unused_cols = ['department', 'job_role', 'gender', 'marital_status', 'work_mode']
 
-    # one-hot encoding
-    
+    if return_target:
+        data[target_col] = data[target_col].map({"No": 0, "Yes": 1})
+
+    for col in ['department', 'job_role', 'stock_option_level', 'years_at_company', 'total_working_years', 'num_prior_companies', 'performance_rating']:
+        data, feat = likelihood_features(data, col, target_col, fit_preprocess, model_path)
+        feat_cols += [feat]
+
+    # one-hot encoding    
     categorical_onehot_cols = ['gender', 'marital_status', 'work_mode',
                                'education_level']
     for col in categorical_onehot_cols:
@@ -140,15 +155,8 @@ def preprocessing(data, fit_preprocess=True, return_target=True, model_path='mod
     #         max_val = joblib.load(os.path.join(model_path, f"max_val_{col}.joblib"))
     #     data[col] = np.log1p(max_val-data[col])
 
-    data = engineer_features(data=data, fit=fit_preprocess, model_path=model_path)
-    feat_cols += ["years_since_promotion_binary", "low_num_prior_companies", "high_num_prior_companies"]
-
-    if return_target:
-        data[target_col] = data[target_col].map({"No": 0, "Yes": 1})
-
-    for col in ['department', 'job_role']:
-        data, feat = likelihood_features(data, col, target_col, fit_preprocess, model_path)
-        feat_cols += [feat]
+    data, feats = engineer_features(data=data, fit=fit_preprocess, model_path=model_path)
+    feat_cols += feats
 
     x = data[feat_cols]
     if return_target:
