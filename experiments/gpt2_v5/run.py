@@ -1,7 +1,6 @@
 """GPT-2 v5: gpt2_v3 with GPT-2 medium (355M) instead of small: pretrained on the original data, then
 fine-tuned like gpt2_v2. Lower learning rates for the larger model: 4e-5 (as gpt2_v2) and 3e-5 for pretraining.
 
-Recipe from the Kaggle notebook s6e12-gpt-2-reads-a-row-cv-0-83703-oof, now including its first stage:
 - Pretraining: before fine-tuning, GPT-2 is trained as a language model on the original data only
   (60 epochs, batch 16, lr 5e-5), with all 28 slots, label included, in a new random order for every row.
   The original data never enters validation or scoring. Every fold repeats the same pretraining.

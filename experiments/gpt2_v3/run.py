@@ -1,7 +1,6 @@
 """GPT-2 v3: gpt2_v1 plus the notebook's pretraining step on the original dataset
 (data/employee_attrition_hr_2026.csv, 5,000 rows). GPT-2 small; 5-fold CV, one fold per GPU.
 
-Recipe from the Kaggle notebook s6e12-gpt-2-reads-a-row-cv-0-83703-oof, now including its first stage:
 - Pretraining: before fine-tuning, GPT-2 is trained as a language model on the original data only
   (60 epochs, batch 16, lr 5e-5), with all 28 slots, label included, in a new random order for every row.
   The original data never enters validation or scoring. Every fold repeats the same pretraining.

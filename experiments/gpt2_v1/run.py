@@ -1,8 +1,5 @@
 """GPT-2 v1: GPT-2 small reads each employee as text, label first; 5-fold CV, one fold per GPU.
 
-Recipe from the notebook in this folder (s6e12-gpt-2-reads-a-row-cv-0-83703-oof.ipynb),
-without the pretraining step on the original dataset (not available here).
-
 - Each row is written as "<attrition> No <burnout_score> 3.6 <monthly_income> 6472 ...", label first, the
   27 columns in one fixed order. Each column name is one new token, initialised as the mean GPT-2 embedding
   of ", <name> is". Values keep their GPT-2 tokens, so the vocabulary is cut to the tokens in use.
